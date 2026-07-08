@@ -93,7 +93,37 @@ test_ship_project_memory_wording() {
   pass "fm-brief.sh: ship project-memory wording carries the AGENTS.md authoring bar"
 }
 
+# The UI-screenshot contract rides only PR-producing ship modes, and its
+# delivery line differs by mode: a direct-PR crewmate embeds the markdown into
+# its own PR, while a no-mistakes crewmate leaves it for firstmate to embed.
+# local-only has no PR, so the section must be absent entirely.
+test_ui_screenshot_section() {
+  local home brief
+  home="$TMP_ROOT/screenshots-home"
+  write_registry "$home"
+
+  FM_HOME="$home" "$ROOT/bin/fm-brief.sh" shot-nm nomistakes-proj >/dev/null 2>&1
+  brief="$home/data/shot-nm/brief.md"
+  assert_grep "# UI screenshots" "$brief" "no-mistakes brief missing the UI screenshots section"
+  assert_grep "bin/fm-pr-screenshots.sh --namespace fm/shot-nm" "$brief" \
+    "no-mistakes brief missing the screenshots helper invocation"
+  assert_grep "firstmate embeds that block into the pull request" "$brief" \
+    "no-mistakes brief missing the firstmate-embeds delivery line"
+
+  FM_HOME="$home" "$ROOT/bin/fm-brief.sh" shot-dp direct-proj >/dev/null 2>&1
+  brief="$home/data/shot-dp/brief.md"
+  assert_grep "# UI screenshots" "$brief" "direct-PR brief missing the UI screenshots section"
+  assert_grep "include its printed markdown in your \`gh-axi pr create --body-file\`" "$brief" \
+    "direct-PR brief missing the self-embed delivery line"
+
+  FM_HOME="$home" "$ROOT/bin/fm-brief.sh" shot-lo local-proj >/dev/null 2>&1
+  brief="$home/data/shot-lo/brief.md"
+  assert_no_grep "# UI screenshots" "$brief" "local-only brief must not carry a UI screenshots section (no PR)"
+  pass "fm-brief.sh: UI screenshots section is mode-aware and absent for local-only"
+}
+
 test_script_parses
 test_ship_modes_generate_clean_briefs
 test_no_mistakes_dod_wording
 test_ship_project_memory_wording
+test_ui_screenshot_section

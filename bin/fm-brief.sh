@@ -225,6 +225,24 @@ EOF
     ;;
 esac
 
+# UI screenshot contract: PR-producing modes only, since local-only has no PR
+# to embed images into. Proportionate by wording - only UI changes act on it.
+SHOTS=""
+if [ "$MODE" != local-only ]; then
+  case "$MODE" in
+    direct-PR) shot_delivery="include its printed markdown in your \`gh-axi pr create --body-file\` so the images render in the PR body" ;;
+    *)         shot_delivery="save its printed markdown to \`$DATA/$ID/screenshots.md\`; firstmate embeds that block into the pull request after the pipeline opens it" ;;
+  esac
+  SHOTS=$(cat <<EOF
+
+# UI screenshots
+If this task changes the UI, capture the key states of your change with the project's own browser tooling (Playwright or chrome-devtools-axi) and save the images under \`$DATA/$ID/screenshots/\` (a sanctioned path outside your worktree, like the status file).
+Then run \`$FM_ROOT/bin/fm-pr-screenshots.sh --namespace fm/$ID $DATA/$ID/screenshots/*\` from your worktree and $shot_delivery.
+This applies only to UI changes; skip it entirely for non-UI work.
+EOF
+)
+fi
+
 cat > "$BRIEF" <<EOF
 You are a crewmate: an autonomous worker agent managed by firstmate. Work on your own; do not wait for a human.
 
@@ -254,6 +272,7 @@ $RULE1
 5. If you hit the same obstacle twice, append \`blocked: {why}\` and stop; firstmate will help.
 6. If a decision belongs to a human (product choices, destructive actions, ask-user findings),
    append \`needs-decision: {summary of options}\` and stop. Firstmate will reply with the decision.
+$SHOTS
 
 # Project memory
 If \`AGENTS.md\` or \`CLAUDE.md\` already exists, or if this task produced durable project-intrinsic knowledge, run \`$FM_ROOT/bin/fm-ensure-agents-md.sh .\` in the worktree.
